@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday 🎂</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #07040a; font-family: system-ui, sans-serif; }
+
+  #ambient {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 55%, rgba(255,160,70,0.25), rgba(140,60,20,0.08) 45%, transparent 75%);
+  }
+
+  #scene {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-bottom: 6vh;
+  }
+
+  #title {
+    font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
+    color: #ffe6c4; text-align: center; line-height: 1.1;
+    text-shadow: 0 0 18px rgba(255,170,80,.6);
+    transition: text-shadow .6s, color .6s;
+    user-select: none;
+  }
+  #title .name { display: block; font-family: system-ui, sans-serif; font-weight: 600; letter-spacing: .02em; }
+  #title.dark { color: #6a5848; text-shadow: none; }
+  #title { margin-bottom: 3vh; }
+
+  #cake { position: relative; }
+
+  .shadow {
+    position: absolute; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse, rgba(0,0,0,.55), transparent 70%);
+  }
+
+  /* ---------- Candles ---------- */
+  .candle { position: absolute; cursor: pointer; }
+  .stick {
+    position: absolute; inset: 0;
+    border-radius: 3px 3px 2px 2px;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.25) 45%, rgba(0,0,0,.3)),
+      repeating-linear-gradient(-55deg, var(--c) 0 var(--s), #fffaf3 var(--s) calc(var(--s) * 2));
+    transition: filter .6s;
+  }
+  .candle.out .stick { filter: brightness(.45); }
+  .wick {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    background: #2a1a0c; border-radius: 1px;
+  }
+  .flame-wrap {
+    position: absolute; left: 50%;
+    transform-origin: 50% 100%;
+    transition: opacity .25s;
+  }
+  .candle.out .flame-wrap { opacity: 0; }
+  .flame {
+    position: absolute; inset: 0;
+    border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+    background: radial-gradient(ellipse at 50% 78%, #fff 0%, #fff6c8 18%, #ffd25a 38%, #ff8a1e 62%, rgba(255,70,0,0) 80%);
+  }
+  .flame-core {
+    position: absolute; left: 30%; right: 30%; bottom: 4%; height: 30%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 70%, rgba(60,90,255,.75), rgba(60,90,255,0) 70%);
+  }
+  .halo {
+    position: absolute; left: 50%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(255,190,90,.32), rgba(255,140,40,.1) 40%, transparent 70%);
+    transition: opacity .4s;
+  }
+  .candle.out .halo { opacity: 0 !important; }
+
+  .smoke {
+    position: absolute; left: 50%; border-radius: 50%; pointer-events: none;
+    background: rgba(210,210,210,.35);
+    animation: smoke 2.4s ease-out forwards;
+  }
+  @keyframes smoke {
+    0%   { transform: translate(-50%, 0) scale(.6); opacity: .8; }
+    100% { transform: translate(calc(-50% + var(--dx)), var(--rise)) scale(3.2); opacity: 0; }
+  }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  /* ---------- Controls ---------- */
+  #controls {
+    position: fixed; left: 0; right: 0; bottom: 16px; margin: 0 auto; width: fit-content;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    padding: 10px 14px; border-radius: 14px; max-width: 96vw;
+    background: rgba(30,20,25,.72); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,200,160,.18);
+    color: #f3dcc8; font-size: 15px;
+    transition: opacity .5s; z-index: 10;
+  }
+  #controls.hide { opacity: 0; pointer-events: none; }
+  #controls button {
+    background: rgba(255,190,150,.12); color: #ffe2cc;
+    border: 1px solid rgba(255,200,160,.25); border-radius: 8px;
+    padding: 6px 12px; font-size: 15px; cursor: pointer;
+  }
+  #controls button:hover { background: rgba(255,190,150,.25); }
+  #controls input {
+    background: rgba(0,0,0,.4); color: #fff; border: 1px solid rgba(255,200,160,.3);
+    border-radius: 8px; padding: 6px 8px; font-size: 15px;
+  }
+  #count { width: 56px; text-align: center; }
+  #name { width: 130px; }
+  .sep { width: 1px; height: 24px; background: rgba(255,200,160,.2); }
+  @media (max-width: 560px) {
+    .sep { display: none; }
+    #controls { gap: 6px; padding: 8px 10px; font-size: 14px; }
+    #controls button { padding: 6px 10px; font-size: 14px; }
+    #name { width: 110px; }
+  }
+</style>
+</head>
+<body>
+<div id="ambient"></div>
+
+<div id="scene">
+  <div id="title">Happy Birthday<span class="name"></span></div>
+  <div id="cake"></div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<div id="controls">
+  <span>เทียน</span>
+  <button id="minus" title="ลด">−</button>
+  <input id="count" type="number" min="1" max="20" value="5">
+  <button id="plus" title="เพิ่ม">+</button>
+  <div class="sep"></div>
+  <input id="name" type="text" placeholder="ชื่อ" maxlength="30">
+  <div class="sep"></div>
+  <button id="blow" title="เป่าเทียน (Space)">💨 เป่า</button>
+  <button id="relight" title="จุดเทียนทั้งหมด">🔥 จุดใหม่</button>
+  <button id="fs" title="เต็มจอ (F)">⛶ เต็มจอ</button>
+</div>
+
+<script>
+const MAX = 20;
+const COLORS = ['#74b9ff', '#f78fb3', '#ffd166', '#7bd88f', '#b39ddb', '#ff9f68', '#5ee0d6', '#ff7a8a'];
+const cake = document.getElementById('cake');
+const title = document.getElementById('title');
+const nameSpan = title.querySelector('.name');
+const ambient = document.getElementById('ambient');
+const countInput = document.getElementById('count');
+const nameInput = document.getElementById('name');
+
+let candles = [];   // { el, flame, halo, seed, lit }
+let count = 5;
+let sizeW = 0;      // ความกว้างเทียน (px) ใช้กับควัน
+
+// ---------- อ่านค่าจากลิงก์ เช่น ?n=10&name=Mint ----------
+const params = new URLSearchParams(location.search);
+if (params.get('n')) count = Math.max(1, Math.min(MAX, parseInt(params.get('n')) || 5));
+if (params.get('name')) nameInput.value = params.get('name');
+
+function saveToUrl() {
+  const p = new URLSearchParams();
+  p.set('n', count);
+  if (nameInput.value.trim()) p.set('name', nameInput.value.trim());
+  // บางที่ (เช่น หน้าพรีวิวใน iframe) ไม่อนุญาตให้แก้ URL — ข้ามไปเฉย ๆ ไม่ให้หน้าพัง
+  try { history.replaceState(null, '', '?' + p.toString()); } catch (e) {}
+}
+
+function rand(i) { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+
+// ---------- วางเทียน ----------
+function build() {
+  const n = count;
+  const vw = window.innerWidth, vh = window.innerHeight;
+
+  const titleSize = Math.min(vw * 0.1, vh * 0.1, 84);
+  const nameSize = titleSize * 0.42;
+  const titleH = titleSize * 1.15 + (nameInput.value.trim() ? nameSize * 1.4 : 0) + 10;
+  title.style.fontSize = titleSize + 'px';
+  nameSpan.style.fontSize = nameSize + 'px';
+
+  // สัดส่วนอิงความกว้างเทียน w
+  // แถวเดียวเสมอ: ถ้าเทียนเยอะ ให้ชิดกันขึ้นและย่อขนาดลง
+  const cellW = n > 10 ? 2.3 : 3.0, cellH = 5.2 + 0.55 + 2.5 + 1.6;
+  const availW = vw * 0.94, availH = vh * 0.78 - titleH;
+  const cols = n;
+  const best = Math.min(availW / (n * cellW), availH / cellH);
+  const w = Math.max(3, Math.min(best, 34)); sizeW = w;
+  const rows = Math.ceil(n / cols);
+  const candleH = w * 5.2, wickH = w * 0.55, flameH = w * 2.5;
+  const cw = w * cellW, ch = w * cellH;
+
+  cake.innerHTML = '';
+  cake.style.width = (cw * cols) + 'px';
+  cake.style.height = (ch * rows) + 'px';
+
+  const oldLit = candles.map(c => c.lit);
+  candles = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols);
+    const inRow = Math.min(cols, n - r * cols);
+    const j = i - r * cols;
+    const x = (cols * cw) / 2 + (j - (inRow - 1) / 2) * cw;
+    const baseY = (r + 1) * ch - w * 0.6;
+
+    // เงาใต้เทียน
+    cake.appendChild(div('shadow', {
+      left: (x - w * 1.4) + 'px', top: (baseY - w * 0.35) + 'px',
+      width: (w * 2.8) + 'px', height: (w * 0.7) + 'px'
+    }));
+
+    const c = makeCandle(i, w, candleH, wickH, flameH);
+    c.el.style.left = (x - w / 2) + 'px';
+    c.el.style.top = (baseY - candleH) + 'px';
+    c.lit = oldLit[i] !== undefined ? oldLit[i] : true;
+    c.el.classList.toggle('out', !c.lit);
+    cake.appendChild(c.el);
+    candles[i] = c;
+  }
+  updateTitle();
+}
+
+function div(cls, style) {
+  const d = document.createElement('div');
+  d.className = cls;
+  Object.assign(d.style, style || {});
+  return d;
+}
+
+function makeCandle(i, w, h, wickH, flameH) {
+  const el = div('candle', { width: w + 'px', height: h + 'px' });
+  el.style.setProperty('--c', COLORS[i % COLORS.length]);
+  el.style.setProperty('--s', (w * 0.45) + 'px');
+
+  const halo = div('halo', {
+    width: (w * 11) + 'px', height: (w * 11) + 'px',
+    marginLeft: (-w * 5.5) + 'px', bottom: (h + wickH + flameH * 0.4 - w * 5.5) + 'px'
+  });
+  const stick = div('stick');
+  const wick = div('wick', { width: Math.max(1.5, w * 0.12) + 'px', height: wickH + 'px', bottom: h + 'px' });
+  const fw = w * 1.15;
+  const flame = div('flame-wrap', {
+    width: fw + 'px', height: flameH + 'px', marginLeft: (-fw / 2) + 'px',
+    bottom: (h + wickH * 0.55) + 'px'
+  });
+  const fl = div('flame'); fl.style.filter = `blur(${Math.max(0.5, w * 0.04)}px)`;
+  flame.appendChild(fl);
+  flame.appendChild(div('flame-core'));
+
+  el.append(halo, stick, wick, flame);
+  const obj = { el, flame, halo, seed: Math.random() * 1000, lit: true, wickTop: h + wickH };
+  el.addEventListener('click', e => { e.stopPropagation(); toggle(); });
+  return obj;
+}
+
+// กดทีเดียว ดับทุกแท่ง (ไล่ดับเป็นคลื่นเร็ว ๆ) / ถ้าดับหมดแล้ว กดอีกทีจุดใหม่ทั้งหมด
+let blowing = false;
+function toggle() {
+  if (blowing) return;
+  if (candles.some(c => c.lit)) blowAll();
+  else relightAll();
+}
+function blowAll() {
+  blowing = true;
+  const litOnes = candles.filter(c => c.lit);
+  litOnes.forEach((o, k) => {
+    setTimeout(() => {
+      o.lit = false;
+      o.el.classList.add('out');
+      puffSmoke(o);
+      if (k === litOnes.length - 1) {
+        blowing = false;
+        updateTitle();
+        setTimeout(startConfetti, 400);
+      }
+    }, k * 40);
+  });
+}
+function relightAll() {
+  candles.forEach(o => { o.lit = true; o.el.classList.remove('out'); });
+  updateTitle();
+}
+
+function puffSmoke(o) {
+  const w = sizeW;
+  for (let k = 0; k < 6; k++) {
+    setTimeout(() => {
+      const s = div('smoke', {
+        width: (w * 0.9) + 'px', height: (w * 0.9) + 'px',
+        bottom: o.wickTop + 'px', filter: `blur(${w * 0.3}px)`
+      });
+      s.style.setProperty('--dx', `${(Math.random() - .5) * w * 4}px`);
+      s.style.setProperty('--rise', `${-w * 12}px`);
+      o.el.appendChild(s);
+      setTimeout(() => s.remove(), 2500);
+    }, k * 170);
+  }
+}
+
+function updateTitle() {
+  const name = nameInput.value.trim();
+  nameSpan.textContent = name;
+  title.classList.toggle('dark', !candles.some(c => c.lit));
+}
+
+function setCount(n) {
+  count = Math.max(1, Math.min(MAX, parseInt(n) || 1));
+  countInput.value = count;
+  build();
+  saveToUrl();
+}
+
+// ---------- เปลวไฟวูบวาบ ----------
+function noise(t, s) {
+  return Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 3.1 + s * 1.3) * .3 + Math.sin(t * 7.3 + s * .7) * .2;
+}
+function animate(time) {
+  const t = time / 1000;
+  let lit = 0, sum = 0;
+  for (const o of candles) {
+    if (!o || !o.lit) continue;
+    lit++;
+    const a = noise(t, o.seed), b = noise(t * 1.3, o.seed + 50);
+    const rot = noise(t * .8, o.seed + 100) * 5;
+    o.flame.style.transform = `rotate(${rot}deg) scale(${1 + b * 0.07}, ${1 + a * 0.12})`;
+    const op = 0.75 + a * 0.2;
+    o.halo.style.opacity = op;
+    sum += op;
+  }
+  ambient.style.opacity = lit ? Math.min(1, 0.4 + lit * 0.05) * (sum / lit) : 0.05;
+  requestAnimationFrame(animate);
+}
+
+// ---------- Confetti ----------
+const cv = document.getElementById('confetti');
+const ctx = cv.getContext('2d');
+let parts = [], confettiOn = false;
+function startConfetti() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  parts = Array.from({ length: 220 }, () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.6,
+    vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3,
+    r: Math.random() * Math.PI, vr: (Math.random() - .5) * 0.25,
+    w: 6 + Math.random() * 6, h: 3 + Math.random() * 4,
+    c: COLORS[Math.floor(Math.random() * COLORS.length)], sw: Math.random() * 10
+  }));
+  if (!confettiOn) { confettiOn = true; requestAnimationFrame(drawConfetti); }
+}
+function drawConfetti() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  let alive = 0;
+  for (const p of parts) {
+    p.sw += 0.05; p.x += p.vx + Math.sin(p.sw); p.y += p.vy; p.r += p.vr;
+    if (p.y < cv.height + 20) alive++;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sw)));
+    ctx.restore();
+  }
+  if (alive) requestAnimationFrame(drawConfetti);
+  else { confettiOn = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+}
+
+// ---------- เต็มจอ ----------
+function toggleFullscreen() {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+  }
+}
+
+// ---------- ซ่อนแถบควบคุม ----------
+const controls = document.getElementById('controls');
+let hideTimer;
+function showControls() {
+  controls.classList.remove('hide');
+  document.body.style.cursor = '';
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    if (document.activeElement !== countInput && document.activeElement !== nameInput) {
+      controls.classList.add('hide');
+      document.body.style.cursor = 'none';
+    }
+  }, 3000);
+}
+
+document.getElementById('minus').onclick = () => setCount(count - 1);
+document.getElementById('plus').onclick = () => setCount(count + 1);
+countInput.addEventListener('input', () => { if (countInput.value !== '') setCount(countInput.value); });
+countInput.addEventListener('blur', () => setCount(countInput.value));
+nameInput.addEventListener('input', () => { build(); saveToUrl(); });
+document.getElementById('relight').onclick = relightAll;
+document.getElementById('blow').onclick = () => { if (candles.some(c => c.lit)) toggle(); };
+document.getElementById('fs').onclick = toggleFullscreen;
+document.addEventListener('dblclick', e => { if (!controls.contains(e.target)) toggleFullscreen(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; }
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  if (e.key === ' ') { e.preventDefault(); toggle(); }
+  if (e.key === 'ArrowUp' || e.key === '+') setCount(count + 1);
+  if (e.key === 'ArrowDown' || e.key === '-') setCount(count - 1);
+});
+['mousemove', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, showControls));
+window.addEventListener('resize', build);
+
+countInput.value = count;
+build();
+showControls();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
